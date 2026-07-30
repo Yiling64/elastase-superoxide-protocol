@@ -67,10 +67,10 @@
         .action-text { font-size: 11px; color: #333; font-weight: 600; line-height: 1.1; }
         .none-text { font-size: 11px; color: #b0bec5; }
 
-        /* ================== COMPACT SQUARE CUVETTE RACK DESIGN ================== */
+        /* ================== NEW TIMER: VERTICAL 1-COLUMN SQUARE RACK ================== */
         .timer-workspace {
             display: grid;
-            grid-template-columns: 110px 1fr;
+            grid-template-columns: 105px 1fr;
             gap: 12px;
             align-items: start;
         }
@@ -88,56 +88,67 @@
             top: 10px;
         }
         .clock-label { font-size: 11px; color: #b0bec5; font-weight: bold; margin-bottom: 4px; text-transform: uppercase; }
-        .clock-time { font-family: monospace; font-size: 1.5rem; font-weight: 800; color: #4caf50; line-height: 1; margin-bottom: 14px; letter-spacing: 1px; }
+        .clock-time { font-family: monospace; font-size: 1.5rem; font-weight: 800; color: #4caf50; line-height: 1; margin-bottom: 16px; letter-spacing: 1px; }
         
-        .timer-left-controls { display: flex; flex-direction: column; gap: 10px; width: 100%; align-items: center; }
-        .circle-btn { width: 64px; height: 64px; border-radius: 50%; border: none; font-size: 12px; font-weight: 800; color: white; cursor: pointer; display: flex; flex-direction: column; justify-content: center; align-items: center; box-shadow: 0 4px 8px rgba(0,0,0,0.25); transition: transform 0.1s; }
+        .timer-left-controls { display: flex; flex-direction: column; gap: 12px; width: 100%; align-items: center; }
+        .circle-btn { width: 66px; height: 66px; border-radius: 50%; border: none; font-size: 12px; font-weight: 800; color: white; cursor: pointer; display: flex; flex-direction: column; justify-content: center; align-items: center; box-shadow: 0 4px 8px rgba(0,0,0,0.25); transition: transform 0.1s; }
         .circle-btn:active { transform: scale(0.92); }
         .btn-start { background: var(--success); }
         .btn-pause { background: var(--warning); }
         .btn-reset { background: var(--danger); }
 
-        /* RIGHT RACK: 2-COLUMN SQUARE CUVETTE GRID */
+        /* RIGHT RACK: VERTICAL 1-COLUMN LIST WITH SQUARE ON LEFT & INFO ON RIGHT */
         .cuvette-rack {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
             width: 100%;
         }
 
-        /* SQUARE 1:1 CUVETTES */
-        .cuvette-box {
-            aspect-ratio: 1 / 1;
+        .cuvette-row {
+            display: grid;
+            grid-template-columns: 74px 1fr;
+            gap: 12px;
+            align-items: center;
+        }
+
+        /* 100% SQUARE CUVETTE SLOT */
+        .cuvette-square {
+            width: 74px;
+            height: 74px;
             display: flex;
             flex-direction: column;
-            justify-content: space-between;
+            justify-content: center;
+            align-items: center;
             background: #ffffff;
             border: 2px solid #cfd8dc;
-            border-radius: 14px;
-            padding: 12px;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
-            transition: all 0.3s ease;
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.04);
+            transition: all 0.25s ease;
             box-sizing: border-box;
-            position: relative;
-            overflow: hidden;
+            padding: 4px;
+            text-align: center;
         }
 
         .cuvette-name {
             font-weight: 800;
-            font-size: 1.05rem;
+            font-size: 0.85rem;
             color: #1a252f;
-            text-align: left;
             word-break: break-all;
-            line-height: 1.2;
+            line-height: 1.25;
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
         }
 
+        /* RIGHT SIDE ACTION PANEL FOR EACH SLOT */
         .cuvette-action-area {
-            text-align: right;
             display: flex;
             flex-direction: column;
-            align-items: flex-end;
-            justify-content: flex-end;
-            margin-top: auto;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 60px;
         }
 
         .action-add-item {
@@ -145,46 +156,47 @@
             font-weight: 800;
             color: #d32f2f;
             background: #ffebee;
-            padding: 2px 8px;
-            border-radius: 4px;
+            padding: 3px 10px;
+            border-radius: 6px;
             margin-bottom: 4px;
             display: none;
+            box-shadow: 0 1px 3px rgba(211,47,47,0.15);
         }
 
         .action-countdown {
             font-family: monospace;
-            font-size: 1.15rem;
-            font-weight: bold;
+            font-size: 1.25rem;
+            font-weight: 800;
             color: #d32f2f;
             display: none;
             line-height: 1;
         }
 
         .action-idle-text {
-            font-size: 0.8rem;
+            font-size: 0.85rem;
             color: #b0bec5;
-            font-weight: 600;
+            font-weight: bold;
         }
 
-        /* HIGHLIGHTING / BLINKING ANIMATION FOR ACTIVE CUVETTE */
-        .cuvette-box.active-blink {
+        /* ACTIVE BLINKING SQUARE & VISIBLE ACTION TEXT */
+        .cuvette-square.active-blink {
             background: #fffde7;
             border: 3px solid #ffb300;
-            box-shadow: 0 0 16px rgba(255, 179, 0, 0.7);
-            animation: borderPulse 0.8s infinite alternate;
+            box-shadow: 0 0 14px rgba(255, 179, 0, 0.8);
+            animation: borderPulse 0.7s infinite alternate;
         }
 
-        .cuvette-box.active-blink .action-add-item,
-        .cuvette-box.active-blink .action-countdown {
-            display: block;
+        .cuvette-row.active-row .action-add-item,
+        .cuvette-row.active-row .action-countdown {
+            display: inline-block;
         }
-        .cuvette-box.active-blink .action-idle-text {
+        .cuvette-row.active-row .action-idle-text {
             display: none;
         }
 
         @keyframes borderPulse {
-            0% { border-color: #ffb300; box-shadow: 0 0 8px rgba(255, 179, 0, 0.4); background: #fffde7; }
-            100% { border-color: #f57f17; box-shadow: 0 0 18px rgba(245, 127, 23, 0.85); background: #fff8e1; transform: scale(1.02); }
+            0% { border-color: #ffb300; box-shadow: 0 0 6px rgba(255, 179, 0, 0.5); background: #fffde7; transform: scale(0.98); }
+            100% { border-color: #f57f17; box-shadow: 0 0 16px rgba(245, 127, 23, 0.9); background: #fff8e1; transform: scale(1.04); }
         }
 
         @media print {
@@ -324,7 +336,7 @@
     </div>
 </div>
 
-<!-- ================== TAB 3: COMPACT SQUARE CUVETTES TIMER ================== -->
+<!-- ================== TAB 3: TIMER (1-COLUMN VERTICAL RACK) ================== -->
 <div id="tabTimer" class="tab-content no-print">
     <div class="timer-workspace">
         <!-- LEFT: CLOCK & CIRCLE BUTTONS -->
@@ -338,7 +350,7 @@
             </div>
         </div>
 
-        <!-- RIGHT: 2x3 COMPACT SQUARE CUVETTES -->
+        <!-- RIGHT: VERTICAL 1x6 RACK (SQUARE ON LEFT, TEXT ON RIGHT) -->
         <div class="cuvette-rack" id="cuvetteRack">
             <!-- Dynamically populated -->
         </div>
@@ -597,7 +609,7 @@ function generateReport() {
     });
 }
 
-// ================== SQUARE CUVETTES RACK UI ==================
+// ================== SQUARE 1x6 RACK UI ==================
 function setupTimerUI() {
     recalculateAll();
     const rows = Array.from(document.querySelectorAll('#tableBody tr'));
@@ -607,14 +619,16 @@ function setupTimerUI() {
     rows.forEach((tr, idx) => {
         const gName = tr.querySelector('.g-name').value || `Sample ${idx+1}`;
         const rowDiv = document.createElement('div');
-        rowDiv.className = 'cuvette-box';
-        rowDiv.id = `cuvette-item-${idx}`;
+        rowDiv.className = 'cuvette-row';
+        rowDiv.id = `cuvette-row-${idx}`;
         rowDiv.innerHTML = `
-            <div class="cuvette-name">${gName}</div>
+            <div class="cuvette-square" id="cuvette-square-${idx}">
+                <div class="cuvette-name">${gName}</div>
+            </div>
             <div class="cuvette-action-area">
                 <span class="action-add-item" id="add-item-${idx}">+ Item</span>
-                <span class="action-countdown" id="countdown-${idx}">倒數 0 s</span>
-                <span class="action-idle-text" id="idle-text-${idx}">待命</span>
+                <span class="action-countdown" id="countdown-${idx}">IN 0 s</span>
+                <span class="action-idle-text" id="idle-text-${idx}">WAITING</span>
             </div>
         `;
         rack.appendChild(rowDiv);
@@ -659,30 +673,35 @@ function updateTimerDisplay() {
 
     const upcoming = globalScheduleList.filter(item => item.sec >= currentSeconds);
 
-    // Clear all highlighting first
-    document.querySelectorAll('.cuvette-box').forEach(box => {
-        box.classList.remove('active-blink');
+    // Clear all active styling first
+    document.querySelectorAll('.cuvette-row').forEach(row => {
+        row.classList.remove('active-row');
+    });
+    document.querySelectorAll('.cuvette-square').forEach(sq => {
+        sq.classList.remove('active-blink');
     });
     document.querySelectorAll('.action-idle-text').forEach(el => {
-        el.innerText = '待命';
+        el.innerText = 'WAITING';
     });
 
     if (upcoming.length > 0) {
         const nextEvent = upcoming[0];
         const diff = nextEvent.sec - currentSeconds;
 
-        const targetCard = document.getElementById(`cuvette-item-${nextEvent.rowIdx}`);
+        const targetRow = document.getElementById(`cuvette-row-${nextEvent.rowIdx}`);
+        const targetSquare = document.getElementById(`cuvette-square-${nextEvent.rowIdx}`);
         const addBadge = document.getElementById(`add-item-${nextEvent.rowIdx}`);
         const countBadge = document.getElementById(`countdown-${nextEvent.rowIdx}`);
 
-        if (targetCard && addBadge && countBadge) {
-            targetCard.classList.add('active-blink');
-            addBadge.innerText = `準備加 +${nextEvent.item}`;
-            countBadge.innerText = `倒數 ${diff}s`;
+        if (targetRow && targetSquare && addBadge && countBadge) {
+            targetRow.classList.add('active-row');
+            targetSquare.classList.add('active-blink');
+            addBadge.innerText = `PREPARE +${nextEvent.item}`;
+            countBadge.innerText = `IN ${diff} s`;
         }
     } else if (globalScheduleList.length > 0 && currentSeconds > 0) {
         document.querySelectorAll('.action-idle-text').forEach(el => {
-            el.innerText = '完成 ✓';
+            el.innerText = 'DONE ✓';
             el.style.color = '#2e7d32';
         });
     }
