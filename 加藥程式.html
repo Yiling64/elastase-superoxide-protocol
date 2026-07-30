@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Neutrophil Assay Scheduler & Timer</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --primary: #1976d2;
+            --success: #2e7d32;
+            --danger: #d32f2f;
+            --warning: #ed6c02;
+            --bg: #f4f6f8;
+            --card-bg: #ffffff;
+            --border: #e0e0e0;
+        }
+
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 10px; background: var(--bg); color: #333; }
+        .card { background: var(--card-bg); padding: 14px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); margin-bottom: 14px; }
+        h2, h3 { margin-top: 0; color: #1a252f; font-size: 1.2rem; }
+        
+        /* Navigation Tabs */
+        .nav-tabs { display: flex; gap: 6px; margin-bottom: 14px; border-bottom: 2px solid var(--border); padding-bottom: 8px; }
+        .tab-btn { flex: 1; padding: 10px; border: none; background: #e0e0e0; color: #555; font-weight: bold; font-size: 14px; border-radius: 8px; cursor: pointer; transition: 0.2s; text-align: center; }
+        .tab-btn.active { background: var(--primary); color: white; box-shadow: 0 2px 6px rgba(25, 118, 210, 0.4); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* General Forms */
+        .alert-info { background: #e3f2fd; color: #0d47a1; padding: 10px 14px; border-radius: 8px; border-left: 4px solid var(--primary); margin-bottom: 12px; font-size: 13px; line-height: 1.5; }
+        .alert-danger { background: #ffebee; color: var(--danger); padding: 10px 14px; border-radius: 8px; border-left: 4px solid var(--danger); margin-top: 12px; display: none; font-weight: bold; font-size: 13px; }
+        .grid-config { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 12px; }
+        label { font-weight: bold; font-size: 12px; display: block; margin-bottom: 4px; color: #555; }
+        input[type="text"], input[type="number"], select { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font-size: 14px; }
+        
+        /* Table Styles */
+        .table-responsive { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--border); border-radius: 8px; margin-top: 8px; }
+        table { width: 100%; border-collapse: collapse; background: white; min-width: 500px; }
+        th, td { border: 1px solid var(--border); padding: 8px 6px; text-align: center; font-size: 13px; }
+        th { background: #f8f9fa; color: #444; font-weight: 600; }
+        
+        /* Buttons */
+        .btn-group { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 15px; }
+        .btn { flex: 1; min-width: 120px; padding: 12px; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: bold; text-align: center; display: inline-flex; justify-content: center; align-items: center; gap: 6px; user-select: none; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-add { background: #eceff1; color: #37474f; border: 1px dashed #b0bec5; }
+
+        /* Protocol Chart Export Area */
+        #exportCard { background: #ffffff; padding: 16px; border-radius: 12px; border: 2px solid #2c3e50; box-shadow: 0 4px 15px rgba(0,0,0,0.15); width: 100%; box-sizing: border-box; max-width: 700px; margin: 0 auto; }
+        .export-header { border-bottom: 2px solid #2c3e50; padding-bottom: 8px; margin-bottom: 12px; text-align: center; }
+        .export-header h3 { margin: 0; color: #2c3e50; font-size: 1.2rem; font-weight: 800; }
+        .export-meta { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; background: #f8f9fa; padding: 8px 12px; border-radius: 6px; font-size: 12px; margin-bottom: 12px; font-weight: bold; border: 1px solid #e0e0e0; }
+        .main-export-container { display: flex; gap: 8px; align-items: stretch; }
+        .order-sidebar { width: 32px; background: #e1f5fe; border: 1px solid #81d4fa; border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 8px 0; box-sizing: border-box; flex-shrink: 0; }
+        .order-arrow { font-size: 20px; color: #0288d1; font-weight: bold; line-height: 1; }
+        .order-text { writing-mode: vertical-rl; text-orientation: mixed; font-size: 11px; font-weight: bold; color: #0277bd; letter-spacing: 2px; white-space: nowrap; }
+        .timeline-wrapper { flex-grow: 1; min-width: 0; }
+        .timeline-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; }
+        .col-header { background: #2c3e50; color: white; padding: 6px 2px; font-size: 12px; font-weight: bold; border-radius: 4px; }
+        .col-header small { display: block; font-size: 10px; opacity: 0.85; font-weight: normal; }
+        .row-cell { background: #fafafa; border: 1px solid #e0e0e0; border-radius: 6px; padding: 6px 4px; margin-top: 6px; min-height: 48px; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        .group-tag { font-weight: 800; color: #1a252f; font-size: 13px; }
+        .time-badge { background: #e8f5e9; color: #1b5e20; font-family: monospace; font-weight: bold; font-size: 12px; padding: 1px 4px; border-radius: 4px; border: 1px solid #c8e6c9; margin-bottom: 2px; }
+        .action-text { font-size: 11px; color: #333; font-weight: 600; line-height: 1.1; }
+        .none-text { font-size: 11px; color: #b0bec5; }
+
+        /* ================== COMPACT SQUARE CUVETTE RACK DESIGN ================== */
+        .timer-workspace {
+            display: grid;
+            grid-template-columns: 110px 1fr;
+            gap: 12px;
+            align-items: start;
+        }
+
+        /* LEFT SIDEBAR: CLOCK + CIRCLE CONTROLS */
+        .timer-left-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: #2c3e50;
+            padding: 14px 8px;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+            position: sticky;
+            top: 10px;
+        }
+        .clock-label { font-size: 11px; color: #b0bec5; font-weight: bold; margin-bottom: 4px; text-transform: uppercase; }
+        .clock-time { font-family: monospace; font-size: 1.5rem; font-weight: 800; color: #4caf50; line-height: 1; margin-bottom: 14px; letter-spacing: 1px; }
+        
+        .timer-left-controls { display: flex; flex-direction: column; gap: 10px; width: 100%; align-items: center; }
+        .circle-btn { width: 64px; height: 64px; border-radius: 50%; border: none; font-size: 12px; font-weight: 800; color: white; cursor: pointer; display: flex; flex-direction: column; justify-content: center; align-items: center; box-shadow: 0 4px 8px rgba(0,0,0,0.25); transition: transform 0.1s; }
+        .circle-btn:active { transform: scale(0.92); }
+        .btn-start { background: var(--success); }
+        .btn-pause { background: var(--warning); }
+        .btn-reset { background: var(--danger); }
+
+        /* RIGHT RACK: 2-COLUMN SQUARE CUVETTE GRID */
+        .cuvette-rack {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            width: 100%;
+        }
+
+        /* SQUARE 1:1 CUVETTES */
+        .cuvette-box {
+            aspect-ratio: 1 / 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            background: #ffffff;
+            border: 2px solid #cfd8dc;
+            border-radius: 14px;
+            padding: 12px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+            box-sizing: border-box;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cuvette-name {
+            font-weight: 800;
+            font-size: 1.05rem;
+            color: #1a252f;
+            text-align: left;
+            word-break: break-all;
+            line-height: 1.2;
+        }
+
+        .cuvette-action-area {
+            text-align: right;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            justify-content: flex-end;
+            margin-top: auto;
+        }
+
+        .action-add-item {
+            font-size: 0.95rem;
+            font-weight: 800;
+            color: #d32f2f;
+            background: #ffebee;
+            padding: 2px 8px;
+            border-radius: 4px;
+            margin-bottom: 4px;
+            display: none;
+        }
+
+        .action-countdown {
+            font-family: monospace;
+            font-size: 1.15rem;
+            font-weight: bold;
+            color: #d32f2f;
+            display: none;
+            line-height: 1;
+        }
+
+        .action-idle-text {
+            font-size: 0.8rem;
+            color: #b0bec5;
+            font-weight: 600;
+        }
+
+        /* HIGHLIGHTING / BLINKING ANIMATION FOR ACTIVE CUVETTE */
+        .cuvette-box.active-blink {
+            background: #fffde7;
+            border: 3px solid #ffb300;
+            box-shadow: 0 0 16px rgba(255, 179, 0, 0.7);
+            animation: borderPulse 0.8s infinite alternate;
+        }
+
+        .cuvette-box.active-blink .action-add-item,
+        .cuvette-box.active-blink .action-countdown {
+            display: block;
+        }
+        .cuvette-box.active-blink .action-idle-text {
+            display: none;
+        }
+
+        @keyframes borderPulse {
+            0% { border-color: #ffb300; box-shadow: 0 0 8px rgba(255, 179, 0, 0.4); background: #fffde7; }
+            100% { border-color: #f57f17; box-shadow: 0 0 18px rgba(245, 127, 23, 0.85); background: #fff8e1; transform: scale(1.02); }
+        }
+
+        @media print {
+            .no-print { display: none !important; }
+            #tabProtocol { display: block !important; }
+            #exportCard { border: none; box-shadow: none; width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Three Top Tabs Navigation -->
+<div class="nav-tabs no-print">
+    <button class="tab-btn active" onclick="switchTab('Design')">🛠️ Design</button>
+    <button class="tab-btn" onclick="switchTab('Protocol')">📊 Protocol</button>
+    <button class="tab-btn" onclick="switchTab('Timer')">⏱️ Timer</button>
+</div>
+
+<!-- ================== TAB 1: DESIGN ================== -->
+<div id="tabDesign" class="tab-content active no-print">
+    <div class="card">
+        <h2>🧪 Neutrophil Assay Scheduler</h2>
+        <div class="alert-info" id="presetNotice">
+            💡 <b>Pre-incubation Notice (-3 min):</b> 750 μL Cells + <b>750 μL Cytochrome C</b>
+        </div>
+
+        <div class="grid-config">
+            <div>
+                <label>Assay Type (Preset)</label>
+                <select id="assayType" onchange="applyAssayPreset()">
+                    <option value="superoxide">Superoxide Generation (550 nm)</option>
+                    <option value="elastase">Elastase Release (405 nm)</option>
+                </select>
+            </div>
+            <div>
+                <label>Interval (sec)</label>
+                <input type="number" id="stepInterval" value="15" min="1" onchange="recalculateAll()">
+            </div>
+            <div>
+                <label>Drug Start</label>
+                <input type="text" id="timeDrug" value="02:00" onchange="recalculateAll()">
+            </div>
+            <div>
+                <label>Amplifier Start</label>
+                <input type="text" id="timeAmp" value="04:00" onchange="recalculateAll()">
+            </div>
+            <div>
+                <label>Stimulant Start</label>
+                <input type="text" id="timeStim" value="07:00" onchange="recalculateAll()">
+            </div>
+        </div>
+
+        <div class="grid-config">
+            <div>
+                <label>Amplifier Name</label>
+                <input type="text" id="nameAmp" value="CB" onchange="recalculateAll()">
+            </div>
+            <div>
+                <label>Stimulant Name</label>
+                <input type="text" id="nameStim" value="fMLP" onchange="recalculateAll()">
+            </div>
+            <div>
+                <label>Wavelength</label>
+                <input type="text" id="wavelength" value="550 nm" readonly style="background:#f0f0f0;">
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px;">
+            <h3 style="margin:0;">Matrix Configuration</h3>
+            <button class="btn btn-add" onclick="addRow()" style="min-width: auto; padding: 6px 12px; flex: none;">+ Add Group</button>
+        </div>
+
+        <div class="table-responsive">
+            <table id="matrixTable">
+                <thead>
+                    <tr>
+                        <th style="width: 22%;">Sample Name</th>
+                        <th><input type="checkbox" class="th-chk" id="selectAllCell" onchange="toggleSelectAll('chk-cell', this.checked)">Cell</th>
+                        <th><input type="checkbox" class="th-chk" id="selectAllDrug" onchange="toggleSelectAll('chk-drug', this.checked)">Drug</th>
+                        <th><input type="checkbox" class="th-chk" id="selectAllAmp" onchange="toggleSelectAll('chk-amp', this.checked)">Amp</th>
+                        <th><input type="checkbox" class="th-chk" id="selectAllStim" onchange="toggleSelectAll('chk-stim', this.checked)">Stim</th>
+                        <th style="width: 20%;"><input type="checkbox" class="th-chk" id="selectAllOther" onchange="toggleSelectAll('chk-other', this.checked)">Other</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+        </div>
+
+        <div id="validationAlert" class="alert-danger"></div>
+
+        <div class="btn-group">
+            <button class="btn btn-primary" onclick="switchTab('Protocol')">📊 View Protocol Chart</button>
+            <button class="btn btn-success" onclick="switchTab('Timer')">⏱️ Go to Timer</button>
+        </div>
+    </div>
+</div>
+
+<!-- ================== TAB 2: PROTOCOL CHART ================== -->
+<div id="tabProtocol" class="tab-content">
+    <div id="exportCard">
+        <div class="export-header">
+            <h3 id="exportTitle">Superoxide Generation Protocol</h3>
+        </div>
+
+        <div class="export-meta">
+            <div>📌 <b>Wavelength:</b> <span id="expWavelength">550 nm</span></div>
+            <div>⏱️ <b>Interval:</b> <span id="expInterval">15</span> sec</div>
+            <div style="grid-column: span 2;">💡 <span id="expNotice"></span></div>
+        </div>
+
+        <div class="main-export-container">
+            <div class="order-sidebar">
+                <span class="order-arrow">▲</span>
+                <span class="order-text">(Far) Dosing Sequence (Near)</span>
+                <span class="order-arrow" style="font-size:12px; opacity:0.5;">│</span>
+            </div>
+
+            <div class="timeline-wrapper">
+                <div class="timeline-grid">
+                    <div class="col-header">1. Initial Measure<small>00:00</small></div>
+                    <div class="col-header">2. Test Drug<small id="hdrDrug">02:00</small></div>
+                    <div class="col-header">3. Amplifier<small id="hdrAmp">04:00</small></div>
+                    <div class="col-header">4. Stimulant<small id="hdrStim">07:00</small></div>
+                </div>
+
+                <div id="exportTimelineRows"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="btn-group no-print" style="margin-top: 15px;">
+        <button class="btn btn-primary" onclick="switchTab('Design')">🛠️ Edit Design</button>
+        <button class="btn btn-success" onclick="downloadImage()">📸 Download Image (PNG)</button>
+    </div>
+</div>
+
+<!-- ================== TAB 3: COMPACT SQUARE CUVETTES TIMER ================== -->
+<div id="tabTimer" class="tab-content no-print">
+    <div class="timer-workspace">
+        <!-- LEFT: CLOCK & CIRCLE BUTTONS -->
+        <div class="timer-left-panel">
+            <div class="clock-label">Time</div>
+            <div class="clock-time" id="timerClock">00:00</div>
+            
+            <div class="timer-left-controls">
+                <button class="circle-btn btn-start" id="btnStartPause" onclick="toggleTimer()">START</button>
+                <button class="circle-btn btn-reset" onclick="resetTimer()">RESET</button>
+            </div>
+        </div>
+
+        <!-- RIGHT: 2x3 COMPACT SQUARE CUVETTES -->
+        <div class="cuvette-rack" id="cuvetteRack">
+            <!-- Dynamically populated -->
+        </div>
+    </div>
+</div>
+
+<script>
+const ASSAY_PRESETS = {
+    superoxide: {
+        title: "Superoxide Generation Protocol",
+        notice: "Cells + Cytochrome C (Pre-incubate 3 min)",
+        ampName: "CB",
+        stimName: "fMLP",
+        wavelength: "550 nm"
+    },
+    elastase: {
+        title: "Elastase Release Protocol",
+        notice: "Cells + Substrate (Pre-incubate 3 min)",
+        ampName: "CB",
+        stimName: "fMLP",
+        wavelength: "405 nm"
+    }
+};
+
+const defaultGroups = [
+    { name: '', cell: true, drug: true, drugName: '', amp: true, stim: true, other: false, otherTxt: '' },
+    { name: '', cell: true, drug: true, drugName: '', amp: true, stim: true, other: false, otherTxt: '' },
+    { name: '', cell: true, drug: true, drugName: '', amp: true, stim: true, other: false, otherTxt: '' },
+    { name: '', cell: true, drug: true, drugName: '', amp: true, stim: true, other: false, otherTxt: '' },
+    { name: 'Control', cell: true, drug: false, drugName: '', amp: true, stim: true, other: false, otherTxt: '' },
+    { name: 'basal', cell: true, drug: false, drugName: '', amp: false, stim: false, other: false, otherTxt: '' }
+];
+
+let globalScheduleList = [];
+let timerInterval = null;
+let currentSeconds = 0;
+let isRunning = false;
+
+function switchTab(tabName) {
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+    
+    const targetBtn = Array.from(document.querySelectorAll('.tab-btn')).find(b => b.innerText.includes(tabName));
+    if (targetBtn) targetBtn.classList.add('active');
+    document.getElementById(`tab${tabName}`).classList.add('active');
+
+    if (tabName === 'Protocol') generateReport();
+    if (tabName === 'Timer') setupTimerUI();
+}
+
+function applyAssayPreset() {
+    const type = document.getElementById('assayType').value;
+    const preset = ASSAY_PRESETS[type];
+
+    document.getElementById('presetNotice').innerHTML = `💡 <b>Pre-incubation Notice (-3 min):</b> 750 μL Cells + <b>750 μL ${type==='superoxide'?'Cytochrome C':'Substrate'}</b>`;
+    document.getElementById('nameAmp').value = preset.ampName;
+    document.getElementById('nameStim').value = preset.stimName;
+    document.getElementById('wavelength').value = preset.wavelength;
+
+    recalculateAll();
+}
+
+function timeToSec(timeStr) {
+    const parts = (timeStr || "00:00").split(':');
+    return parseInt(parts[0] || 0) * 60 + parseInt(parts[1] || 0);
+}
+
+function secToTime(sec) {
+    const m = Math.floor(sec / 60).toString().padStart(2, '0');
+    const s = (sec % 60).toString().padStart(2, '0');
+    return `${m}:${s}`;
+}
+
+function initTable() {
+    const tbody = document.getElementById('tableBody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+    defaultGroups.forEach((g) => addRow(g));
+    applyAssayPreset();
+}
+
+function addRow(data = null) {
+    const tbody = document.getElementById('tableBody');
+    const tr = document.createElement('tr');
+    const d = data || { name: '', cell: true, drug: false, drugName: '', amp: false, stim: false, other: false, otherTxt: '' };
+
+    tr.innerHTML = `
+        <td><input type="text" class="g-name" value="${d.name}" placeholder="Sample Name" oninput="recalculateAll()"></td>
+        <td><input type="checkbox" class="chk-cell" ${d.cell ? 'checked' : ''} onchange="recalculateAll()"></td>
+        <td>
+            <input type="checkbox" class="chk-drug" ${d.drug ? 'checked' : ''} onchange="toggleDrug(this)">
+            <input type="text" class="txt-drug" value="${d.drugName}" placeholder="Drug Name" style="display:${d.drug?'block':'none'}; margin-top:4px;" oninput="syncDrugToSampleName(this)">
+        </td>
+        <td><input type="checkbox" class="chk-amp" ${d.amp ? 'checked' : ''} onchange="recalculateAll()"></td>
+        <td><input type="checkbox" class="chk-stim" ${d.stim ? 'checked' : ''} onchange="recalculateAll()"></td>
+        <td>
+            <input type="checkbox" class="chk-other" ${d.other ? 'checked' : ''} onchange="toggleOther(this)">
+            <input type="text" class="txt-other" value="${d.otherTxt}" placeholder="Solvent" style="display:${d.other?'block':'none'}; margin-top:4px;" oninput="recalculateAll()">
+        </td>
+        <td><button class="btn btn-danger" style="padding:4px 8px; font-size:12px; min-width:auto;" onclick="deleteRow(this)">✕</button></td>
+    `;
+    tbody.appendChild(tr);
+    recalculateAll();
+}
+
+function syncDrugToSampleName(input) {
+    const tr = input.closest('tr');
+    const sampleInput = tr.querySelector('.g-name');
+    sampleInput.value = input.value;
+    recalculateAll();
+}
+
+function toggleSelectAll(className, isChecked) {
+    document.querySelectorAll(`.${className}`).forEach(chk => {
+        chk.checked = isChecked;
+        if (className === 'chk-drug') chk.parentElement.querySelector('.txt-drug').style.display = isChecked ? 'block' : 'none';
+        if (className === 'chk-other') chk.parentElement.querySelector('.txt-other').style.display = isChecked ? 'block' : 'none';
+    });
+    recalculateAll();
+}
+
+function toggleDrug(chk) {
+    chk.parentElement.querySelector('.txt-drug').style.display = chk.checked ? 'block' : 'none';
+    recalculateAll();
+}
+
+function toggleOther(chk) {
+    chk.parentElement.querySelector('.txt-other').style.display = chk.checked ? 'block' : 'none';
+    recalculateAll();
+}
+
+function deleteRow(btn) {
+    btn.closest('tr').remove();
+    recalculateAll();
+}
+
+function recalculateAll() {
+    const rows = Array.from(document.querySelectorAll('#tableBody tr'));
+    const step = parseInt(document.getElementById('stepInterval').value) || 0;
+    const tDrug = timeToSec(document.getElementById('timeDrug').value);
+    const tAmp = timeToSec(document.getElementById('timeAmp').value);
+    const tStim = timeToSec(document.getElementById('timeStim').value);
+    const ampName = document.getElementById('nameAmp').value || 'CB';
+    const stimName = document.getElementById('nameStim').value || 'fMLP';
+
+    let maxDrugFinish = 0, maxAmpFinish = 0;
+    globalScheduleList = [];
+
+    rows.forEach((tr, idx) => {
+        const offsetSec = (rows.length - 1 - idx) * step;
+        const gName = tr.querySelector('.g-name').value || `Sample ${idx+1}`;
+        const hasDrug = tr.querySelector('.chk-drug').checked;
+        const drugName = tr.querySelector('.txt-drug').value || gName;
+        const hasAmp = tr.querySelector('.chk-amp').checked;
+        const hasStim = tr.querySelector('.chk-stim').checked;
+        const hasOther = tr.querySelector('.chk-other').checked;
+        const otherTxt = tr.querySelector('.txt-other').value || 'Solvent';
+
+        if (hasDrug) {
+            const sec = tDrug + offsetSec;
+            if (sec > maxDrugFinish) maxDrugFinish = sec;
+            globalScheduleList.push({ sec: sec, rowIdx: idx, sampleName: gName, item: drugName });
+        } else if (hasOther) {
+            const sec = tDrug + offsetSec;
+            if (sec > maxDrugFinish) maxDrugFinish = sec;
+            globalScheduleList.push({ sec: sec, rowIdx: idx, sampleName: gName, item: otherTxt });
+        }
+
+        if (hasAmp) {
+            const sec = tAmp + offsetSec;
+            if (sec > maxAmpFinish) maxAmpFinish = sec;
+            globalScheduleList.push({ sec: sec, rowIdx: idx, sampleName: gName, item: ampName });
+        }
+
+        if (hasStim) {
+            const sec = tStim + offsetSec;
+            globalScheduleList.push({ sec: sec, rowIdx: idx, sampleName: gName, item: stimName });
+        }
+    });
+
+    globalScheduleList.sort((a, b) => a.sec - b.sec);
+
+    const alertDiv = document.getElementById('validationAlert');
+    let errors = [];
+    if (maxDrugFinish > 0 && maxDrugFinish >= tAmp) errors.push(`⚠️ Drug addition end time (${secToTime(maxDrugFinish)}) overlaps/exceeds Amplifier start time (${secToTime(tAmp)})!`);
+    if (maxAmpFinish > 0 && maxAmpFinish >= tStim) errors.push(`⚠️ Amplifier addition end time (${secToTime(maxAmpFinish)}) overlaps/exceeds Stimulant start time (${secToTime(tStim)})!`);
+
+    alertDiv.innerHTML = errors.join('<br>');
+    alertDiv.style.display = errors.length > 0 ? 'block' : 'none';
+}
+
+function generateReport() {
+    recalculateAll();
+    const type = document.getElementById('assayType').value;
+    const preset = ASSAY_PRESETS[type];
+
+    document.getElementById('exportTitle').innerText = preset.title;
+    document.getElementById('expWavelength').innerText = document.getElementById('wavelength').value;
+    document.getElementById('expInterval').innerText = document.getElementById('stepInterval').value;
+    document.getElementById('expNotice').innerText = preset.notice;
+
+    document.getElementById('hdrDrug').innerText = document.getElementById('timeDrug').value;
+    document.getElementById('hdrAmp').innerText = document.getElementById('timeAmp').value;
+    document.getElementById('hdrStim').innerText = document.getElementById('timeStim').value;
+
+    const rows = Array.from(document.querySelectorAll('#tableBody tr'));
+    const step = parseInt(document.getElementById('stepInterval').value) || 0;
+    const tDrug = timeToSec(document.getElementById('timeDrug').value);
+    const tAmp = timeToSec(document.getElementById('timeAmp').value);
+    const tStim = timeToSec(document.getElementById('timeStim').value);
+    const ampName = document.getElementById('nameAmp').value || 'CB';
+    const stimName = document.getElementById('nameStim').value || 'fMLP';
+
+    const container = document.getElementById('exportTimelineRows');
+    container.innerHTML = '';
+
+    rows.forEach((tr, idx) => {
+        const offsetSec = (rows.length - 1 - idx) * step;
+        const gName = tr.querySelector('.g-name').value || `Sample ${idx+1}`;
+        const hasDrug = tr.querySelector('.chk-drug').checked;
+        const drugName = tr.querySelector('.txt-drug').value;
+        const hasAmp = tr.querySelector('.chk-amp').checked;
+        const hasStim = tr.querySelector('.chk-stim').checked;
+        const hasOther = tr.querySelector('.chk-other').checked;
+        const otherTxt = tr.querySelector('.txt-other').value;
+
+        const rowDiv = document.createElement('div');
+        rowDiv.className = 'timeline-grid';
+        rowDiv.style.marginTop = '4px';
+
+        const c1 = `<div class="row-cell"><div class="group-tag">${gName}</div></div>`;
+
+        let c2Content = '<span class="none-text">✕</span>';
+        if (hasDrug) {
+            const drugLabel = drugName ? `+${drugName}` : `+${gName}`;
+            c2Content = `<span class="time-badge">${secToTime(tDrug + offsetSec)}</span><span class="action-text">${drugLabel}</span>`;
+        } else if (hasOther) {
+            c2Content = `<span class="time-badge">${secToTime(tDrug + offsetSec)}</span><span class="action-text">+${otherTxt || 'Solvent'}</span>`;
+        }
+        const c2 = `<div class="row-cell">${c2Content}</div>`;
+
+        let c3Content = '<span class="none-text">✕</span>';
+        if (hasAmp) {
+            c3Content = `<span class="time-badge">${secToTime(tAmp + offsetSec)}</span><span class="action-text">+${ampName}</span>`;
+        }
+        const c3 = `<div class="row-cell">${c3Content}</div>`;
+
+        let c4Content = '<span class="none-text">✕</span>';
+        if (hasStim) {
+            c4Content = `<span class="time-badge">${secToTime(tStim + offsetSec)}</span><span class="action-text">+${stimName}</span>`;
+        }
+        const c4 = `<div class="row-cell">${c4Content}</div>`;
+
+        rowDiv.innerHTML = c1 + c2 + c3 + c4;
+        container.appendChild(rowDiv);
+    });
+}
+
+// ================== SQUARE CUVETTES RACK UI ==================
+function setupTimerUI() {
+    recalculateAll();
+    const rows = Array.from(document.querySelectorAll('#tableBody tr'));
+    const rack = document.getElementById('cuvetteRack');
+    rack.innerHTML = '';
+
+    rows.forEach((tr, idx) => {
+        const gName = tr.querySelector('.g-name').value || `Sample ${idx+1}`;
+        const rowDiv = document.createElement('div');
+        rowDiv.className = 'cuvette-box';
+        rowDiv.id = `cuvette-item-${idx}`;
+        rowDiv.innerHTML = `
+            <div class="cuvette-name">${gName}</div>
+            <div class="cuvette-action-area">
+                <span class="action-add-item" id="add-item-${idx}">+ Item</span>
+                <span class="action-countdown" id="countdown-${idx}">倒數 0 s</span>
+                <span class="action-idle-text" id="idle-text-${idx}">待命</span>
+            </div>
+        `;
+        rack.appendChild(rowDiv);
+    });
+
+    updateTimerDisplay();
+}
+
+function toggleTimer() {
+    const btn = document.getElementById('btnStartPause');
+    if (isRunning) {
+        clearInterval(timerInterval);
+        isRunning = false;
+        btn.innerText = "START";
+        btn.classList.remove('btn-pause');
+        btn.classList.add('btn-start');
+    } else {
+        isRunning = true;
+        btn.innerText = "PAUSE";
+        btn.classList.remove('btn-start');
+        btn.classList.add('btn-pause');
+        timerInterval = setInterval(() => {
+            currentSeconds++;
+            updateTimerDisplay();
+        }, 1000);
+    }
+}
+
+function resetTimer() {
+    clearInterval(timerInterval);
+    isRunning = false;
+    currentSeconds = 0;
+    const btn = document.getElementById('btnStartPause');
+    btn.innerText = "START";
+    btn.classList.remove('btn-pause');
+    btn.classList.add('btn-start');
+    setupTimerUI();
+}
+
+function updateTimerDisplay() {
+    document.getElementById('timerClock').innerText = secToTime(currentSeconds);
+
+    const upcoming = globalScheduleList.filter(item => item.sec >= currentSeconds);
+
+    // Clear all highlighting first
+    document.querySelectorAll('.cuvette-box').forEach(box => {
+        box.classList.remove('active-blink');
+    });
+    document.querySelectorAll('.action-idle-text').forEach(el => {
+        el.innerText = '待命';
+    });
+
+    if (upcoming.length > 0) {
+        const nextEvent = upcoming[0];
+        const diff = nextEvent.sec - currentSeconds;
+
+        const targetCard = document.getElementById(`cuvette-item-${nextEvent.rowIdx}`);
+        const addBadge = document.getElementById(`add-item-${nextEvent.rowIdx}`);
+        const countBadge = document.getElementById(`countdown-${nextEvent.rowIdx}`);
+
+        if (targetCard && addBadge && countBadge) {
+            targetCard.classList.add('active-blink');
+            addBadge.innerText = `準備加 +${nextEvent.item}`;
+            countBadge.innerText = `倒數 ${diff}s`;
+        }
+    } else if (globalScheduleList.length > 0 && currentSeconds > 0) {
+        document.querySelectorAll('.action-idle-text').forEach(el => {
+            el.innerText = '完成 ✓';
+            el.style.color = '#2e7d32';
+        });
+    }
+}
+
+function downloadImage() {
+    generateReport();
+    const target = document.getElementById('exportCard');
+    html2canvas(target, { scale: 2, backgroundColor: "#ffffff" }).then(canvas => {
+        const link = document.createElement('a');
+        link.download = `Assay_Schedule_${new Date().toISOString().slice(0,10)}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+    }).catch(err => {
+        alert("Image export failed: " + err.message);
+    });
+}
+
+window.onload = () => {
+    initTable();
+};
+</script>
+</body>
+</html>
